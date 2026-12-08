@@ -25,7 +25,7 @@
 
   const easter = easterDate(year);
   const easterStart = new Date(year, easter.getMonth(), easter.getDate() - 2);
-  const easterEnd = new Date(year, easter.getMonth(), easter.getDate() + 1);
+  const easterEnd = new Date(year, easter.getMonth(), easter.getDate() + 1, 23, 59, 59);
 
   // Muttertag
   const mayFirst = new Date(year, 4, 1);
@@ -33,9 +33,7 @@
 
   // Erster Advent
   const november27 = new Date(year, 10, 27);
-  const firstAdvent = new Date(
-    year, 10, 27 + ((7 - november27.getDay()) % 7)
-  );
+  const firstAdvent = new Date(year, 10, 27 + ((7 - november27.getDay()) % 7));
 
   const isAdvent =
     (month === 10 && day >= firstAdvent.getDate() &&
@@ -74,14 +72,18 @@
     else effect = "leaves";
   }
 
-  if (window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  ).matches) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   // Einstellungen
-  const DURATION = 15000; // 15 Sekunden
+  const DURATION = 10000;           // 10 Sekunden normale Animation
+  const FADE_DURATION = 3000;       // danach 3 Sekunden sanft ausblenden
+  const MAX_PARTICLES = 40;        // maximale Anzahl der Partikel
+  const SPAWN_CHANCE = 0.3;        // höher = mehr Partikel
+  const FRAME_INTERVAL = 1000 / 60; // maximal 60 Bilder pro Sekunde
+  const MAX_DPR = 1.5;              // begrenzt die Zeichenauflösung
+
   const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { alpha: true });
 
   Object.assign(canvas.style, {
     position: "fixed",
@@ -94,15 +96,21 @@
 
   document.body.appendChild(canvas);
 
-  let width, height;
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
 
   function resize() {
-    width = canvas.width = window.innerWidth;
-    height = canvas.height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   resize();
-  window.addEventListener("resize", resize);
+  window.addEventListener("resize", resize, { passive: true });
 
   const palette = {
     snow: ["#ffffff", "#d9efff", "#b8dfff"],
@@ -122,10 +130,15 @@
 
   const particles = [];
   let running = true;
+  let stopping = false;
+  let fadeStart = null;
   let lastFirework = 0;
-  let frame;
+  let lastFrameTime = 0;
+  let frame = 0;
 
   function addParticle() {
+    if (particles.length >= MAX_PARTICLES) return;
+
     particles.push({
       x: Math.random() * width,
       y: -20,
@@ -134,9 +147,7 @@
       drift: Math.random() * 1.5 - 0.75,
       angle: Math.random() * 6,
       rotationSpeed: (Math.random() - 0.5) * 0.025,
-      color: palette[effect][
-        Math.floor(Math.random() * palette[effect].length)
-      ],
+      color: palette[effect][Math.floor(Math.random() * palette[effect].length)],
       life: 100
     });
   }
@@ -146,7 +157,7 @@
     const x = width * (0.15 + Math.random() * 0.7);
     const y = height * (0.15 + Math.random() * 0.4);
 
-    for (let i = 0; i < 65; i++) {
+    for (let i = 0; i < 65 && particles.length < MAX_PARTICLES; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = 1 + Math.random() * 4;
 
@@ -154,26 +165,21 @@
         x, y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        color: palette.fireworks[
-          Math.floor(Math.random() * palette.fireworks.length)
-        ],
+        color: palette.fireworks[Math.floor(Math.random() * palette.fireworks.length)],
         life: 65,
         size: 2 + Math.random() * 2
       });
     }
   }
 
-  // Sechszackiger Schneekristall
+  // Sechszackiger Schneekristall mit reduziertem Schimmer
   function drawSnowflake(p) {
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(p.angle);
-
     ctx.strokeStyle = p.color;
     ctx.lineWidth = Math.max(1, p.size * 0.18);
     ctx.lineCap = "round";
-
-    // Dezenter Eiskristall-Schimmer
     ctx.shadowColor = "#b8e5ff";
     ctx.shadowBlur = p.size * 0.3;
 
@@ -187,11 +193,10 @@
       ctx.lineTo(0, -p.size * 2.2);
       ctx.stroke();
 
-      // Verästelungen
+      // Kleine Verästelungen
       for (let j = 1; j <= 2; j++) {
         const y = -p.size * (0.7 + j * 0.55);
         const branch = p.size * 0.65;
-
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(-branch, y - branch * 0.65);
@@ -203,12 +208,10 @@
       ctx.restore();
     }
 
-    // Kleiner Mittelpunkt
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
     ctx.arc(0, 0, p.size * 0.18, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.restore();
   }
 
@@ -217,7 +220,6 @@
     ctx.translate(p.x, p.y);
     ctx.rotate(p.angle);
     ctx.fillStyle = p.color;
-
     const s = p.size;
     ctx.beginPath();
     ctx.moveTo(0, s * 0.3);
@@ -265,13 +267,35 @@
   function animate(time) {
     if (!running) return;
 
+    // Auf maximal 60 FPS begrenzen
+    if (time - lastFrameTime < FRAME_INTERVAL - 1) {
+      frame = requestAnimationFrame(animate);
+      return;
+    }
+    lastFrameTime = time;
+
     ctx.clearRect(0, 0, width, height);
 
-    if (effect !== "fireworks" && Math.random() < 0.15) {
+    // Nach 10 Sekunden keine neuen Partikel mehr erzeugen.
+    // Bestehende Partikel werden über 3 Sekunden ausgeblendet.
+    if (stopping) {
+      if (fadeStart === null) fadeStart = time;
+      const fade = Math.max(0, 1 - (time - fadeStart) / FADE_DURATION);
+
+      if (fade <= 0) {
+        running = false;
+        window.removeEventListener("resize", resize);
+        canvas.remove();
+        return;
+      }
+      ctx.globalAlpha = fade;
+    }
+
+    if (!stopping && effect !== "fireworks" && Math.random() < SPAWN_CHANCE) {
       addParticle();
     }
 
-    if (effect === "fireworks" && time - lastFirework > 650) {
+    if (!stopping && effect === "fireworks" && time - lastFirework > 650) {
       firework();
       lastFirework = time;
     }
@@ -279,9 +303,11 @@
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
 
-      ctx.globalAlpha = Math.max(0, p.life / 100);
-
       if (effect === "fireworks") {
+        ctx.globalAlpha = stopping && fadeStart !== null
+          ? Math.max(0, 1 - (time - fadeStart) / FADE_DURATION) * Math.max(0, p.life / 100)
+          : Math.max(0, p.life / 100);
+
         ctx.fillStyle = p.color;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
@@ -292,6 +318,12 @@
         p.vy += 0.025;
         p.life -= 1.2;
       } else {
+        const lifeAlpha = Math.max(0, p.life / 100);
+        const fadeAlpha = stopping && fadeStart !== null
+          ? Math.max(0, 1 - (time - fadeStart) / FADE_DURATION)
+          : 1;
+        ctx.globalAlpha = lifeAlpha * fadeAlpha;
+
         drawParticle(p);
         p.y += p.speed;
         p.x += p.drift;
@@ -311,12 +343,9 @@
   // Sofort starten
   frame = requestAnimationFrame(animate);
 
-  // Nach 10 Sekunden beenden
+  // Nach 10 Sekunden in die Ausblendphase wechseln
   setTimeout(() => {
-    running = false;
-    cancelAnimationFrame(frame);
-    window.removeEventListener("resize", resize);
-    canvas.remove();
+    stopping = true;
   }, DURATION);
 
 })();
