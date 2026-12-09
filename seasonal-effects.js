@@ -258,7 +258,7 @@
 
   // Normale fallende Emojis
   function spawnEmoji() {
-    if (particles.length >= 25) return;
+    if (particles.length >= 22) return;
 
     const list = emojiSets[effect];
     const symbol = list[Math.floor(Math.random() * list.length)];
@@ -363,7 +363,7 @@
     if (
       !stopping &&
       effect !== "fireworks" &&
-      t - lastSpawn > 320
+      t - lastSpawn > 400
     ) {
       spawnEmoji();
       lastSpawn = t;
@@ -429,9 +429,9 @@
   requestAnimationFrame(frame);
 
   // Test: 18 Sekunden
-  // Normal: 15 Sekunden
+  // Normal: 20 Sekunden
   setTimeout(() => {
     stopping = true;
-  }, test ? 18000 : 15000);
+  }, test ? 18000 : 20000);
 
 })();
