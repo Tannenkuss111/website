@@ -16,7 +16,7 @@
   // ==========================================
 
   const emojiSets = {
-    snow: ["❄️", "❅", "❆", "🥶", "❄️"],
+    snow: ["❄️", "❅", "❆", "❄️"],
     blossoms: ["🌸", "🌺", "🌷", "🌼", "🪷"],
     summer: ["☀️", "🌞", "🦋", "🌻", "🌼"],
     leaves: ["🍂", "🍁", "🍃", "🍂"],
@@ -429,9 +429,9 @@
   requestAnimationFrame(frame);
 
   // Test: 18 Sekunden
-  // Normal: 10 Sekunden
+  // Normal: 15 Sekunden
   setTimeout(() => {
     stopping = true;
-  }, test ? 18000 : 10000);
+  }, test ? 18000 : 15000);
 
 })();
