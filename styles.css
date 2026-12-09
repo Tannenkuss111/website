@@ -100,7 +100,16 @@ html::before{
 .skip-link{position:absolute; inset:auto auto auto -9999px; background:#fff; padding:.6rem 1rem; border-radius:.75rem; box-shadow:var(--shadow-sm)}
 .skip-link:focus{left:14px; top:14px; outline:3px solid var(--ring); z-index:1000}
 
-.topbar{position:sticky; top:0; z-index:50; backdrop-filter:saturate(1.05) blur(6px)}
+
+.topbar{
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 .brand-dots{height:4px; width:100%;
   background:
     linear-gradient(90deg, color-mix(in oklch, var(--green) 46%, white), transparent 30%),
