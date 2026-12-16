@@ -72,7 +72,8 @@
         <div class="cta-buttons" role="group" aria-label="Schnellzugriff">
           <a id="googleLink" class="btn btn-map" href="#" target="_blank" rel="noopener">Anfahrt&nbsp;(Google Maps)</a>
           <a id="appleLink" class="btn btn-map" href="#" target="_blank" rel="noopener">Anfahrt&nbsp;(Apple Karten)</a>
-          <a id="airbnbLink" class="btn btn-primary" href="#" target="_blank" rel="noopener">Wohnungsbilder</a>  
+          <a id="wohnbilder" class="btn btn-primary" href="#" target="_blank" rel="noopener">Wohnungsbilder</a>
+          <a id="airbnbLink" class="btn btn-primary" href="#" target="_blank" rel="noopener">direkt zu airbnb</a>
         </div>
       </div>
     </section>
@@ -427,9 +428,13 @@
       const apple = document.getElementById('appleLink');
       if (apple) apple.href = "https://maps.apple.com/?daddr=Am+Hahnenkleer+Berg+7%2C+38644+Goslar";
 
-      // Airbnb
-      const ab = document.getElementById('airbnbLink');
+      // Wohnbilder
+      const ab = document.getElementById('wohnbilder');
       if (ab) ab.href = "https://tannenkuss111.github.io/tannenkuss111-Bilder/";
+
+      // airbnb
+      const ab = document.getElementById('airbnbLink');
+      if (ab) ab.href = "https://airbnb.de/";
     })();
 
     // Reveal-Animation
